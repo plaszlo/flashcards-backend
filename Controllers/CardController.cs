@@ -75,8 +75,8 @@ public class CardController : ControllerBase
         throw new Exception("Failed to delete card!");
     }
 
-    [HttpPatch("GetPracticeCards")]
-    public async Task<IEnumerable<Card>> GetPracticeCards(int cardId)
+    [HttpGet("Practice")]
+    public async Task<IEnumerable<Card>> GetPracticeCards()
     {
         return await _cardRepo.GetPracticeCards(User);
     }

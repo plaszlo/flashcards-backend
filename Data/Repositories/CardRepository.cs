@@ -18,8 +18,7 @@ public class CardRepository : ICardRepository
 
     public async Task<IEnumerable<Card>> GetCards(ClaimsPrincipal user)
     {
-        string? claimValue = user.FindFirst("userId")?.Value;
-        int.TryParse(claimValue, out int userId);
+        int userId = GetUserId(user);
 
         string sql = "SELECT * FROM Cards WHERE UserId = @UserId";
 
@@ -28,8 +27,7 @@ public class CardRepository : ICardRepository
 
     public async Task<Card?> AddCard(ClaimsPrincipal user, CardContentDto cardContent)
     {
-        string? claimValue = user.FindFirst("userId")?.Value;
-        int.TryParse(claimValue, out int userId);
+        int userId = GetUserId(user);
 
         DateOnly nextReview = DateOnly.FromDateTime(DateTime.Today).AddDays(Random.Shared.Next(2, 4));
 
@@ -54,8 +52,7 @@ public class CardRepository : ICardRepository
 
     public async Task<bool> EditCard(ClaimsPrincipal user, CardContentDto cardContent, int cardId)
     {
-        string? claimValue = user.FindFirst("userId")?.Value;
-        int.TryParse(claimValue, out int userId);
+        int userId = GetUserId(user);
 
         string sql = @"
             UPDATE Cards
@@ -75,8 +72,7 @@ public class CardRepository : ICardRepository
 
     public async Task<bool> DeleteCard(ClaimsPrincipal user, int cardId)
     {
-        string? claimValue = user.FindFirst("userId")?.Value;
-        int.TryParse(claimValue, out int userId);
+        int userId = GetUserId(user);
 
         string sql = "DELETE FROM Cards WHERE CardId = @CardId AND UserId = @UserId";
 
@@ -89,17 +85,31 @@ public class CardRepository : ICardRepository
 
     public async Task<IEnumerable<Card>> GetPracticeCards(ClaimsPrincipal user)
     {
-        string? claimValue = user.FindFirst("userId")?.Value;
-        int.TryParse(claimValue, out int userId);
+        int userId = GetUserId(user);
+
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        int daysUntilSunday = ((int)DayOfWeek.Sunday - (int)today.DayOfWeek + 7) % 7;
+        var endDate = today.AddDays(daysUntilSunday + 21);
 
         string sql = @"
             SELECT * FROM Cards
             WHERE UserId = @UserId
-            AND NextReview >= CAST(GETUTCDATE() AS DATE)
-            AND NextReview <= DATEADD(WEEK, 3, CAST(GETUTCDATE() AS DATE))
-            ORDER BY NextReview ASC
+                AND NextReview >= @Today
+                AND NextReview <= @EndDate
         ";
 
-        return await _dapper.LoadDataAsync<Card>(sql, new { userId });
+        var sqlParams = new DynamicParameters();
+        sqlParams.Add("@UserId", userId);
+        sqlParams.Add("@Today", today);
+        sqlParams.Add("@EndDate", endDate);
+
+        return await _dapper.LoadDataAsync<Card>(sql, sqlParams);
+    }
+
+    private static int GetUserId(ClaimsPrincipal user)
+    {
+        string? claimValue = user.FindFirst("userId")?.Value;
+        int.TryParse(claimValue, out int userId);
+        return userId;
     }
 }
