@@ -75,9 +75,35 @@ public class CardController : ControllerBase
         throw new Exception("Failed to delete card!");
     }
 
-    [HttpGet("Practice")]
-    public async Task<IEnumerable<Card>> GetPracticeCards()
+    [HttpGet("Study")]
+    public async Task<IEnumerable<Card>> GetStudyCards()
     {
-        return await _cardRepo.GetPracticeCards(User);
+        return await _cardRepo.GetStudyCards(User);
+    }
+
+    [HttpPost("Study/BulkDelete")]
+    public async Task<IActionResult> BulkDelete([FromBody] int[] cardIds)
+    {
+        if(await _cardRepo.BulkDelete(User, cardIds))
+        {
+            return NoContent();
+        }
+
+        throw new Exception("Failed to delete cards!");
+    }
+
+    [HttpPatch("Study/Reschedule")]
+    public async Task<IActionResult> RescheduleCards([FromBody] int[] cardIds)
+    {
+        var updates = _cardRepo.ScheduleLapsedCards(cardIds);
+
+        if (!await _cardRepo.BulkUpdate(User, updates))
+        {
+            return Problem(
+                statusCode: 500,
+                title: "Failed to update cards!");
+        }
+
+        return Ok(updates);
     }
 }
