@@ -122,19 +122,23 @@ public class CardRepository : ICardRepository
         return await _dapper.ExecuteSqlAsync(sql, sqlParams);
     }
 
-    public async Task<bool> BulkUpdate(ClaimsPrincipal user, IReadOnlyList<StudyScheduleUpdateDto> updates)
+    public async Task<bool> BulkUpdate(ClaimsPrincipal user, IReadOnlyList<StudyUpdateDto> updates)
     {
         int userId = GetUserId(user);
         string updatesJson = JsonSerializer.Serialize(updates);
 
         string sql = @"
             UPDATE c
-            SET NextReview = j.NextReview
+            SET Repetition = j.Repetition,
+                LastReview = j.LastReview,
+                NextReview = j.NextReview
             FROM Cards c
             INNER JOIN OPENJSON(@UpdatesJson)
             WITH
             (
                 CardId INT,
+                Repetition INT,
+                LastReview DATE,
                 NextReview DATE
             ) j
                 ON c.CardId = j.CardId
@@ -147,17 +151,33 @@ public class CardRepository : ICardRepository
         return await _dapper.ExecuteSqlAsync(sql, sqlParams);
     }
 
-    public List<StudyScheduleUpdateDto> ScheduleLapsedCards(int[] cardIds)
+    public List<StudyUpdateDto> ScheduleLapsedCards(int[] cardIds)
     {
-        DateTime today = DateTime.UtcNow.Date;
+        DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
 
         return cardIds
-            .Select((cardId, index) => new StudyScheduleUpdateDto
+            .Select((cardId, index) => new StudyUpdateDto
             {
                 CardId = cardId,
+                Repetition = 0,
+                LastReview = today,
                 NextReview = today.AddDays(index / 5)
             }).ToList();
     }
+
+    // public List<StudyUpdateDto> ScheduleCards(int[] cardIds)
+    // {
+    //     DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+    //     return cardIds
+    //         .Select((cardId, index) => new StudyUpdateDto
+    //         {
+    //             CardId = cardId,
+    //             Repetition = card,
+    //             LastReview = today,
+    //             NextReview = today.AddDays(index / 5)
+    //         }).ToList();
+    // }
 
     private static int GetUserId(ClaimsPrincipal user)
     {

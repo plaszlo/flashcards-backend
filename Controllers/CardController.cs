@@ -106,4 +106,19 @@ public class CardController : ControllerBase
 
         return Ok(updates);
     }
+
+    // [HttpPatch("Study/Schedule")]
+    // public async Task<IActionResult> ScheduleCards([FromBody] int[] cardIds)
+    // {
+    //     var updates = 
+
+    //     if (!await _cardRepo.BulkUpdate(User, updates))
+    //     {
+    //         return Problem(
+    //             statusCode: 500,
+    //             title: "Failed to update cards!");
+    //     }
+
+    //     return Ok(updates);
+    // }
 }
