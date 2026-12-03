@@ -160,24 +160,56 @@ public class CardRepository : ICardRepository
             {
                 CardId = cardId,
                 Repetition = 0,
-                LastReview = today,
+                LastReview = null,
                 NextReview = today.AddDays(index / 5)
             }).ToList();
     }
 
-    // public List<StudyUpdateDto> ScheduleCards(int[] cardIds)
-    // {
-    //     DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+    public List<StudyUpdateDto> ScheduleCards(IEnumerable<StudyUpdateDto> cardData)
+    {
+        DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var repMultipliers = new Dictionary<int, float>
+        {
+            { 1, 3.0f },
+            { 2, 2.6f },
+            { 3, 2.3f },
+            { 4, 2.1f },
+            { 5, 2.0f },
+            { 6, 1.9f }
+        };
 
-    //     return cardIds
-    //         .Select((cardId, index) => new StudyUpdateDto
-    //         {
-    //             CardId = cardId,
-    //             Repetition = card,
-    //             LastReview = today,
-    //             NextReview = today.AddDays(index / 5)
-    //         }).ToList();
-    // }
+        return cardData
+            .Select(card =>
+            {
+                if (card.Repetition == 0)
+                {
+                    Random rng = new Random();
+
+                    return new StudyUpdateDto
+                    {
+                        CardId = card.CardId,
+                        Repetition = card.Repetition + 1,
+                        LastReview = today,
+                        NextReview = today.AddDays(rng.Next(5, 7))
+                    };
+                }
+
+                int interval = today.DayNumber - (card.LastReview ?? today).DayNumber;
+                
+                float multiplier = repMultipliers.GetValueOrDefault(card.Repetition, 1.9f);
+                
+                int newInterval = (int)Math.Round(interval * multiplier);
+
+                return new StudyUpdateDto
+                {
+                    CardId = card.CardId,
+                    Repetition = card.Repetition + 1,
+                    LastReview = today,
+                    NextReview = today.AddDays(newInterval)
+                };
+            }).ToList();
+    }
+
 
     private static int GetUserId(ClaimsPrincipal user)
     {

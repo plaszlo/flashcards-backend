@@ -14,4 +14,5 @@ public interface ICardRepository
     public Task<bool> BulkDelete(ClaimsPrincipal user, int[] cardIds);
     public Task<bool> BulkUpdate(ClaimsPrincipal user, IReadOnlyList<StudyUpdateDto> updates);
     public List<StudyUpdateDto> ScheduleLapsedCards(int[] cardIds);
+    public List<StudyUpdateDto> ScheduleCards(IEnumerable<StudyUpdateDto> cardData);
 }

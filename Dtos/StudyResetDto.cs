@@ -1,7 +1,7 @@
 namespace FlashcardBackend.Dtos;
 
-public class StudyResetDto
+public class StudyRepetitionsDto
 {
     public int CardId { get; set; }
-    public DateOnly? NextReview { get; set; }
+    public int Repetition { get; set; }
 }
