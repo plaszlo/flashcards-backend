@@ -1,5 +1,3 @@
-using Dapper;
-using FlashcardBackend.Data;
 using FlashcardBackend.Data.Interfaces;
 using FlashcardBackend.Dtos;
 using FlashcardBackend.Models;
@@ -13,27 +11,11 @@ namespace FlashcardBackend.Controllers;
 [Route("[controller]")]
 public class CardController : ControllerBase
 {
-    private readonly DataContextDapper _dapper;
     private readonly ICardRepository _cardRepo;
 
-    public CardController(IConfiguration config, ICardRepository cardRepo)
+    public CardController(ICardRepository cardRepo)
     {
-        _dapper = new DataContextDapper(config);
         _cardRepo = cardRepo;
-    }
-
-    [AllowAnonymous]
-    [HttpGet("Dev/{userId}")]
-    public async Task<IEnumerable<Card>> DevGetCards(int userId = 0)
-    {
-        if (userId == 0)
-        {
-            return await _dapper.LoadDataAsync<Card>("SELECT * FROM Cards");
-        }
-
-        string sql = "SELECT * FROM Cards WHERE UserId = @UserId";
-
-        return await _dapper.LoadDataAsync<Card>(sql, new {userId});
     }
     
     [HttpGet()]
@@ -75,13 +57,7 @@ public class CardController : ControllerBase
         throw new Exception("Failed to delete card!");
     }
 
-    [HttpGet("Study")]
-    public async Task<IEnumerable<Card>> GetStudyCards()
-    {
-        return await _cardRepo.GetStudyCards(User);
-    }
-
-    [HttpPost("Study/BulkDelete")]
+    [HttpPost("BulkDelete")]
     public async Task<IActionResult> BulkDelete([FromBody] int[] cardIds)
     {
         if(await _cardRepo.BulkDelete(User, cardIds))
@@ -90,20 +66,5 @@ public class CardController : ControllerBase
         }
 
         throw new Exception("Failed to delete cards!");
-    }
-
-    [HttpPatch("Study/Reschedule")]
-    public async Task<IActionResult> RescheduleCards([FromBody] int[] cardIds)
-    {
-        var updates = _cardRepo.ScheduleLapsedCards(cardIds);
-
-        if (!await _cardRepo.BulkUpdate(User, updates))
-        {
-            return Problem(
-                statusCode: 500,
-                title: "Failed to update cards!");
-        }
-
-        return Ok(updates);
     }
 }

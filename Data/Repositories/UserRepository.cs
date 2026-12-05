@@ -18,16 +18,16 @@ public class UserRepository : IUserRepository
         _passwordHasher = passwordHasher;
     }
 
-    public async Task<IEnumerable<User>> GetUsersAsync(int userId = 0)
-    {
-        if (userId == 0)
-        {
-            return await _dapper.LoadDataAsync<User>("SELECT * FROM Users");
-        }
+    // public async Task<IEnumerable<User>> GetUsersAsync(int userId = 0)
+    // {
+    //     if (userId == 0)
+    //     {
+    //         return await _dapper.LoadDataAsync<User>("SELECT * FROM Users");
+    //     }
 
-        const string sql = "SELECT * FROM Users WHERE UserId = @UserId";
-        return await _dapper.LoadDataAsync<User>(sql, new { UserId = userId });
-    }
+    //     const string sql = "SELECT * FROM Users WHERE UserId = @UserId";
+    //     return await _dapper.LoadDataAsync<User>(sql, new { UserId = userId });
+    // }
     
     public async Task<User?> GetUserByEmail(string email)
     {

@@ -6,7 +6,7 @@ namespace FlashcardBackend.Data.Interfaces;
 
 public interface IUserRepository
 {
-    public Task<IEnumerable<User>> GetUsersAsync(int userId = 0);
+    // public Task<IEnumerable<User>> GetUsersAsync(int userId = 0);
     public Task<User?> GetUserByEmail(string email);
     public Task<bool> UpdateUser(ClaimsPrincipal user, UserUpdateProfileDto userData);
     public Task<bool> DeleteUser(ClaimsPrincipal user);
