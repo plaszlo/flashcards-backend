@@ -28,7 +28,7 @@ public class AuthController : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("Register")]
-    public async Task<IActionResult> RegisterUser(UserRegistrationDto regForm)
+    public async Task<ActionResult<AuthResponseDto>> RegisterUser(UserRegistrationDto regForm)
     {
         if(regForm.Password != regForm.PasswordConfirm)
         {
@@ -44,9 +44,19 @@ public class AuthController : ControllerBase
         {
             int userId = await _userRepo.AddUser(regForm);
 
-            return Ok(new Dictionary<string, string>{
-                {"token", _authHelper.CreateToken(userId)}
-            });
+            var userData = new UserProfileDto()
+            {
+                Name = regForm.Name,
+                Email = regForm.Email
+            };
+
+            var response = new AuthResponseDto()
+            {
+                UserData = userData,
+                Token = _authHelper.CreateToken(userId)
+            };
+
+            return Ok(response);
 
             throw new Exception("Failed to register user!");
         }
@@ -61,7 +71,7 @@ public class AuthController : ControllerBase
 
     [AllowAnonymous]
     [HttpPost("Login")]
-    public async Task<IActionResult> LoginUser(UserLoginDto loginForm)
+    public async Task<ActionResult<AuthResponseDto>> LoginUser(UserLoginDto loginForm)
     {        
         User? user = await _userRepo.GetUserByEmail(loginForm.Email);
 
@@ -73,6 +83,12 @@ public class AuthController : ControllerBase
             });
         }
 
+        var userData = new UserProfileDto()
+        {
+            Name = user.Name,
+            Email = user.Email
+        };
+
         var result = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, loginForm.Password);
 
         if(result == PasswordVerificationResult.Failed)
@@ -83,18 +99,42 @@ public class AuthController : ControllerBase
             });
         }
 
+        var response = new AuthResponseDto()
+        {
+            UserData = userData,
+            Token = _authHelper.CreateToken(user.UserId)
+        };
+
         if (result == PasswordVerificationResult.SuccessRehashNeeded)
         {
             if(await _userRepo.RehashPassword(user, loginForm.Password))
             {
-                return Ok();
+                return Ok(response);
             }
             
             throw new Exception("Password match but failed to rehash!");
         }
 
-        return Ok(new Dictionary<string, string> {
-            {"token", _authHelper.CreateToken(user.UserId)}
-        });
+        return Ok(response);
+    }
+
+    [HttpPost("DemoLogin")]
+    public async Task<ActionResult<AuthResponseDto>> DemoLogin()
+    {
+        int demoUserId = 57;
+        UserProfileDto? userData = await _userRepo.GetUserData(demoUserId);
+
+        if(userData == null)
+        {
+            NotFound("Demo account not found.");
+        }
+
+        var response = new AuthResponseDto()
+        {
+            UserData = userData,
+            Token = _authHelper.CreateToken(demoUserId)
+        };
+
+        return Ok(response);
     }
 }

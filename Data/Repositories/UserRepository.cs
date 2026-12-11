@@ -3,6 +3,7 @@ using FlashcardBackend.Data.Interfaces;
 using FlashcardBackend.Dtos;
 using FlashcardBackend.Models;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration.UserSecrets;
 using System.Security.Claims;
 
 namespace FlashcardBackend.Data.Repositories;
@@ -18,16 +19,28 @@ public class UserRepository : IUserRepository
         _passwordHasher = passwordHasher;
     }
 
-    // public async Task<IEnumerable<User>> GetUsersAsync(int userId = 0)
-    // {
-    //     if (userId == 0)
-    //     {
-    //         return await _dapper.LoadDataAsync<User>("SELECT * FROM Users");
-    //     }
+    public async Task<UserProfileDto?> GetUserData(ClaimsPrincipal user)
+    {
+        string? claimValue = user.FindFirst("userId")?.Value;
+        
+        if (!int.TryParse(claimValue, out int userId) || userId <= 0)
+        {
+            return null;
+        }
 
-    //     const string sql = "SELECT * FROM Users WHERE UserId = @UserId";
-    //     return await _dapper.LoadDataAsync<User>(sql, new { UserId = userId });
-    // }
+        return await GetUserData(userId);
+    }
+
+    public async Task<UserProfileDto?> GetUserData(int userId)
+    {
+        if (userId <= 0)
+        {
+            return null;
+        }
+
+        string sql = "SELECT Name, Email FROM Users WHERE UserId = @UserId";
+        return await _dapper.LoadDataSingleAsync<UserProfileDto?>(sql, new { UserId = userId });
+    }
     
     public async Task<User?> GetUserByEmail(string email)
     {
@@ -36,7 +49,7 @@ public class UserRepository : IUserRepository
         return await _dapper.LoadDataSingleAsync<User>(sql, new { email });
     }
 
-    public async Task<bool> UpdateUser(ClaimsPrincipal user, UserUpdateProfileDto userData)
+    public async Task<bool> UpdateUser(ClaimsPrincipal user, UserProfileDto userData)
     {
         string? claimValue = user.FindFirst("userId")?.Value;
         int.TryParse(claimValue, out int userId);

@@ -18,15 +18,14 @@ public class UserController : ControllerBase
         _userRepo = userRepo;
     }
 
-    // [AllowAnonymous]
-    // [HttpGet("Users/{userId}")]
-    // public async Task<IEnumerable<User>> GetUsers(int userId = 0)
-    // {
-    //     return await _userRepo.GetUsersAsync(userId);
-    // }
+    [HttpGet("Data")]
+    public async Task<UserProfileDto?> GetUserData()
+    {
+        return await _userRepo.GetUserData(User);
+    }
 
     [HttpPatch("Update")]
-    public async Task<IActionResult> UpdateUser(UserUpdateProfileDto userDetails)
+    public async Task<ActionResult<UserProfileDto>> UpdateUser(UserProfileDto userDetails)
     {
         User? user = await _userRepo.GetUserByEmail(userDetails.Email);
 
@@ -40,7 +39,13 @@ public class UserController : ControllerBase
 
         if (await _userRepo.UpdateUser(User, userDetails))
         {
-            return Ok(new {});
+            var response = new UserProfileDto()
+            {
+                Name = userDetails.Name,
+                Email = userDetails.Email
+            };
+
+            return Ok(response);
         }
 
         return NotFound(new ProblemDetails

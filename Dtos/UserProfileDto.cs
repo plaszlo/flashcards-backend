@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace FlashcardBackend.Dtos;
 
-public class UserUpdateProfileDto
+public class UserProfileDto
 {
     [Required]
     public string Name {get; set;}
@@ -10,7 +10,7 @@ public class UserUpdateProfileDto
     [EmailAddress]
     public string Email {get; set;}
 
-    public UserUpdateProfileDto(){
+    public UserProfileDto(){
         if(Name == null)
         {
             Name = "";
