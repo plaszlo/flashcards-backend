@@ -121,7 +121,7 @@ public class AuthController : ControllerBase
     [HttpPost("DemoLogin")]
     public async Task<ActionResult<AuthResponseDto>> DemoLogin()
     {
-        int demoUserId = 57;
+        int demoUserId = 1;
         UserProfileDto? userData = await _userRepo.GetUserData(demoUserId);
 
         if(userData == null)
