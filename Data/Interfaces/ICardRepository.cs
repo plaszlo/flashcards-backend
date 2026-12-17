@@ -11,4 +11,5 @@ public interface ICardRepository
     public Task<bool> EditCard(ClaimsPrincipal user, CardContentDto cardContent, int cardId);
     public Task<bool> DeleteCard(ClaimsPrincipal user, int cardId);
     public Task<bool> BulkDelete(ClaimsPrincipal user, int[] cardIds);
+    public Task<bool> ResetDemoCards();
 }

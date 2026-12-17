@@ -98,6 +98,38 @@ public class CardRepository : ICardRepository
         return await _dapper.ExecuteSqlAsync(sql, sqlParams);
     }
 
+    public async Task<bool> ResetDemoCards()
+    {
+        string sql = @"
+            SET XACT_ABORT ON;
+            BEGIN TRANSACTION;
+
+            DECLARE @Today DATE = CAST(GETDATE() AS DATE);
+            DECLARE @UserId INT = 1;
+
+            DELETE FROM dbo.Cards
+            WHERE UserId = @UserId;
+
+            INSERT INTO dbo.Cards (UserId, Term, Definition, Repetition, LastReview, NextReview)
+            VALUES
+                (@UserId, N'frantic',      N'being wild, emotionally out of control, or extremely worried, frightened, or upset', 0, NULL, DATEADD(DAY, -1, @Today)),
+                (@UserId, N'swivel',       N'a mechanism that lets an attached object turn or rotate freely around a central point, axis, or pivot', 0, NULL, DATEADD(DAY, -1, @Today)),
+                (@UserId, N'skirt around', N'1. physical - to go around the edge or border of something 2. figurative - to avoid a topic, issue, or rule', 0, NULL, @Today),
+                (@UserId, N'paradox',      N'a statement, situation, or person that appears self-contradictory or absurd on the surface, yet may reveal a deeper truth or expose a genuine logical problem', 0, DATEADD(DAY, -1, @Today), NULL),
+                (@UserId, N'rampant',      N'spreading quickly, widely, and in an uncontrolled way', 1, DATEADD(DAY, -3, @Today), DATEADD(DAY, 5, @Today)),
+                (@UserId, N'disarray',     N'a state of disorder, confusion, lack of organization, or untidiness', 1, DATEADD(DAY, -2, @Today), DATEADD(DAY, 6, @Today)),
+                (@UserId, N'gravel',       N'a collection of small, loose stones or rock fragments that are larger than grains of sand', 1, DATEADD(DAY, -3, @Today), DATEADD(DAY, 2, @Today)),
+                (@UserId, N'onerous',      N'difficult to do, burdensome, or causing great hardship and effort', 1, DATEADD(DAY, -2, @Today), DATEADD(DAY, 3, @Today)),
+                (@UserId, N'maroon',       N'a dark, rich shade that is typically a deep reddish-brown or dark brownish-purple', 2, DATEADD(DAY, -6, @Today), DATEADD(DAY, 15, @Today)),
+                (@UserId, N'seraph',       N'a celestial being in Jewish, Christian and Islamic traditions, often associated with fire and light', 2, DATEADD(DAY, -5, @Today), DATEADD(DAY, 18, @Today)),
+                (@UserId, N'garrison',     N'a body of troops stationed in a specific location - such as a fort, castle, city, or ship - to guard and defend it, or the military installation and buildings where those troops live', 2, DATEADD(DAY, -6, @Today), DATEADD(DAY, 7, @Today)),
+                (@UserId, N'verbosity',    N'the quality or state of using more words than necessary to express an idea', 7, DATEADD(DAY, -405, @Today), @Today);
+
+            COMMIT TRANSACTION;";
+
+        return await _dapper.ExecuteSqlAsync(sql);
+    }
+
     private static int GetUserId(ClaimsPrincipal user)
     {
         string? claimValue = user.FindFirst("userId")?.Value;

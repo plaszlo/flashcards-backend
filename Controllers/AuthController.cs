@@ -13,17 +13,19 @@ namespace FlashcardBackend.Controllers;
 [Route("[controller]")]
 public class AuthController : ControllerBase
 {
-    private readonly DataContextDapper _dapper;
     private readonly IPasswordHasher<User> _passwordHasher;
     private readonly AuthHelper _authHelper;
     private readonly IUserRepository _userRepo;
+    private readonly ICardRepository _cardRepo;
+    private readonly ILogger<AuthController> _logger;
 
-    public AuthController(IConfiguration config, IPasswordHasher<User> passwordHasher, IUserRepository userRepo)
+    public AuthController(IConfiguration config, IPasswordHasher<User> passwordHasher, IUserRepository userRepo, ICardRepository cardRepo, ILogger<AuthController> logger)
     {
-        _dapper = new DataContextDapper(config);
         _passwordHasher = passwordHasher;
         _authHelper = new AuthHelper(config);
         _userRepo = userRepo;
+        _cardRepo = cardRepo;
+        _logger = logger;
     }
 
     [AllowAnonymous]
@@ -127,6 +129,11 @@ public class AuthController : ControllerBase
         if(userData == null)
         {
             NotFound("Demo account not found.");
+        }
+
+        if(!await _cardRepo.ResetDemoCards())
+        {
+            _logger.LogWarning("Failed to reset demo cards!");
         }
 
         var response = new AuthResponseDto()
